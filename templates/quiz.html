@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quiz</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="quiz-box">
+    <h2 id="timer">⏳ Time Left: 15</h2>
+    <h3>Question {{qno}} / {{total}}</h3>
+    <h2>⭐ Live Score: {{score}}</h2>
+
+    <form method="POST">
+        <p>{{question.question}}</p>
+
+        <input type="radio" name="answer" value="{{question.option1}}" required> {{question.option1}}<br>
+        <input type="radio" name="answer" value="{{question.option2}}"> {{question.option2}}<br>
+        <input type="radio" name="answer" value="{{question.option3}}"> {{question.option3}}<br>
+        <input type="radio" name="answer" value="{{question.option4}}"> {{question.option4}}<br><br>
+
+        <button type="submit">Next Question</button>
+    </form>
+</div>
+<script>
+let timeLeft = 15;
+let timer = document.getElementById("timer");
+
+setInterval(function(){
+    timeLeft--;
+    timer.innerHTML = "⏳ Time Left: " + timeLeft;
+
+    if(timeLeft <= 0){
+        document.forms[0].submit();
+    }
+},1000);
+</script>
+</body>
+</html>

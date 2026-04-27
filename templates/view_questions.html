@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>View Questions</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>All Added Questions</h1>
+
+    {% for q in questions %}
+        <div style="border:1px solid white; margin:10px; padding:10px;">
+            <p><b>{{q.question}}</b></p>
+            <p>{{q.option1}}, {{q.option2}}, {{q.option3}}, {{q.option4}}</p>
+            <p>Answer: {{q.answer}}</p>
+            <a href="/delete_question/{{q.id}}"><button>Delete</button></a>
+        </div>
+    {% endfor %}
+</div>
+</body>
+</html>

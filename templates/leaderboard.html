@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Leaderboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>🏆 Leaderboard</h1>
+
+    {% for s in scores %}
+        <div style="margin:10px; padding:10px; border:1px solid white;">
+            <h3>{{s.username}} - {{s.score}}</h3>
+        </div>
+    {% endfor %}
+</div>
+</body>
+</html>

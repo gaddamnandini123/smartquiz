@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>🎉 Quiz Completed</h1>
+    <h2>Your Final Score: {{score}}</h2>
+
+    <a href="/play_again"><button>Play Again</button></a>
+    <a href="/leaderboard"><button>Leaderboard</button></a>
+    <a href="/logout"><button>Logout</button></a>
+</div>
+</body>
+</html>
