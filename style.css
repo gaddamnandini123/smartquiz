@@ -1,0 +1,179 @@
+:root{
+    --bg0:#0b1324;
+    --bg1:#0b3b55;
+    --card: rgba(255,255,255,0.08);
+    --card2: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.14);
+    --text:#f6fbff;
+    --muted: rgba(246,251,255,0.78);
+    --primary:#2f88ff;
+    --primary2:#2dd4bf;
+    --danger:#ff5d5d;
+    --shadow: 0 18px 45px rgba(0,0,0,0.35);
+    --radius: 18px;
+}
+
+*{ box-sizing:border-box; }
+
+html,body{ height:100%; }
+
+body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+    background:
+        radial-gradient(1200px 700px at 15% 10%, rgba(45,212,191,0.35), transparent 55%),
+        radial-gradient(1000px 650px at 85% 0%, rgba(47,136,255,0.38), transparent 58%),
+        linear-gradient(160deg, var(--bg0), var(--bg1));
+    color: var(--text);
+    text-align:center;
+    line-height:1.35;
+}
+
+a{ color:inherit; text-decoration:none; }
+
+.container,.form-box,.quiz-box{
+    width: min(720px, calc(100% - 32px));
+    margin: 42px auto;
+    padding: 26px 22px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+}
+
+h1{ margin: 6px 0 10px; letter-spacing: 0.4px; }
+p{ color: var(--muted); margin: 8px 0; }
+
+input,select{
+    width: min(520px, 92%);
+    padding: 12px 14px;
+    margin: 10px 0;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    background: rgba(11,19,36,0.55);
+    color: var(--text);
+    outline: none;
+    font-size: 15px;
+}
+input::placeholder{ color: rgba(246,251,255,0.55); }
+
+button{
+    padding: 12px 18px;
+    margin: 10px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    color: #03121d;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    box-shadow: 0 10px 25px rgba(47,136,255,0.22);
+    transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+button:hover{
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 14px 32px rgba(45,212,191,0.20);
+}
+button:active{ transform: translateY(0px) scale(0.99); }
+
+.leader-card,.question-card{
+    margin: 14px auto;
+    padding: 14px 16px;
+    width: min(650px, 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card2);
+    text-align:left;
+}
+
+.question-text{
+    font-size: 20px;
+    font-weight: 850;
+    margin: 14px 0 10px;
+    text-align:left;
+}
+
+label{
+    display:block;
+    width: min(650px, 100%);
+    margin: 10px auto;
+    padding: 12px 14px;
+    background: rgba(11,19,36,0.42);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    cursor:pointer;
+    text-align:left;
+    transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+label:hover{
+    background: rgba(11,19,36,0.55);
+    transform: translateY(-1px);
+    border-color: rgba(45,212,191,0.35);
+}
+input[type="radio"]{
+    width:auto;
+    margin-right:10px;
+    accent-color: var(--primary2);
+}
+
+.pill-row{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    margin: 4px 0 14px;
+}
+.pill{
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(11,19,36,0.35);
+    color: var(--muted);
+    font-weight: 700;
+}
+.pill strong{ color: var(--text); }
+
+.progress{
+    width: min(650px, 100%);
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.12);
+    margin: 10px auto 14px;
+    overflow:hidden;
+}
+.progress__bar{
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--primary2));
+    box-shadow: 0 10px 25px rgba(45,212,191,0.22);
+    transition: width 300ms ease;
+}
+
+.results-score{
+    display:flex;
+    align-items:baseline;
+    justify-content:center;
+    gap:10px;
+    margin: 8px 0 14px;
+}
+.score-value{
+    font-size: 52px;
+    font-weight: 950;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color: transparent;
+    text-shadow: 0 18px 45px rgba(0,0,0,0.18);
+}
+
+@media (max-width: 520px){
+    .container,.form-box,.quiz-box{ padding: 22px 16px; margin: 26px auto; }
+    h1{ font-size: 22px; }
+    .score-value{ font-size: 44px; }
+}

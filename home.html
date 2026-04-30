@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Quiz Platform</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>🎯 SMART QUIZ PLATFORM</h1>
+    <p>Welcome to Online Quiz Competition</p>
+    <p>Total Users Joined: {{total_users}}</p>
+    <p>Total Questions Available: {{total_questions}}</p>
+
+    <a href="/register"><button>Register</button></a>
+    <a href="/login"><button>Login</button></a>
+    <a href="/leaderboard"><button>Leaderboard</button></a>
+</div>
+</body>
+</html>

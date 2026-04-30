@@ -1,2 +1,6 @@
+<<<<<<< HEAD
 Flask==3.0.3
+=======
+Flask==3.0.3
+>>>>>>> bb15616f4603c24fe9d6aefc75011a5efe376b3e
 gunicorn==22.0.0
