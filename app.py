@@ -656,3 +656,5 @@ if __name__ == '__main__':
 
 >>>>>>> bb15616f4603c24fe9d6aefc75011a5efe376b3e
     app.run(host='0.0.0.0', port=port, debug=debug)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=10000)
