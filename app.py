@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request, redirect, session
-import sqlite3
+import psycopg2
 import os
 
 # ---------------- APP SETUP ----------------
@@ -9,10 +9,9 @@ static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
 app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
 app.secret_key = os.environ.get("SECRET_KEY", "smartquizsecretkey")
 
-# ---------------- DATABASE ----------------
+# ---------------- DATABASE CONNECTION ----------------
 def connect_db():
-    conn = sqlite3.connect('database.db', timeout=10)
-    conn.row_factory = sqlite3.Row
+    conn = psycopg2.connect(os.environ.get("DATABASE_URL"))
     return conn
 
 # ---------------- CREATE TABLES ----------------
@@ -22,7 +21,7 @@ def create_tables():
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS users(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         name TEXT,
         email TEXT UNIQUE,
         password TEXT,
@@ -33,7 +32,7 @@ def create_tables():
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS questions(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         question TEXT,
         option_a TEXT,
         option_b TEXT,
@@ -45,7 +44,7 @@ def create_tables():
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS scores(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         username TEXT UNIQUE,
         score INTEGER
     )
@@ -85,16 +84,15 @@ def register():
             role = request.form.get('role')
             admin_code = request.form.get('admin_code', '')
 
-            if role == 'admin':
-                if admin_code != "SMARTADMIN123":
-                    return "Invalid Admin Secret Code"
+            if role == 'admin' and admin_code != "SMARTADMIN123":
+                return "Invalid Admin Secret Code"
 
             conn = connect_db()
             cur = conn.cursor()
 
             cur.execute("""
             INSERT INTO users(name,email,password,role,admin_code)
-            VALUES(?,?,?,?,?)
+            VALUES(%s,%s,%s,%s,%s)
             """, (name, email, password, role, admin_code))
 
             conn.commit()
@@ -118,14 +116,14 @@ def login():
             conn = connect_db()
             cur = conn.cursor()
 
-            cur.execute("SELECT * FROM users WHERE email=? AND password=?", (email, password))
+            cur.execute("SELECT * FROM users WHERE email=%s AND password=%s", (email, password))
             user = cur.fetchone()
 
             conn.close()
 
             if user:
-                session['user'] = user['name']
-                session['role'] = user['role']
+                session['user'] = user[1]
+                session['role'] = user[3]
                 session['score'] = 0
                 session['qno'] = 0
                 session['saved'] = False
@@ -166,10 +164,10 @@ def add_question():
     if request.method == 'POST':
         try:
             question = request.form.get('question')
-            a = "A. " + request.form.get('option_a')
-            b = "B. " + request.form.get('option_b')
-            c = "C. " + request.form.get('option_c')
-            d = "D. " + request.form.get('option_d')
+            a = request.form.get('option_a')
+            b = request.form.get('option_b')
+            c = request.form.get('option_c')
+            d = request.form.get('option_d')
             answer = request.form.get('answer')
 
             conn = connect_db()
@@ -177,7 +175,7 @@ def add_question():
 
             cur.execute("""
             INSERT INTO questions(question,option_a,option_b,option_c,option_d,answer)
-            VALUES(?,?,?,?,?,?)
+            VALUES(%s,%s,%s,%s,%s,%s)
             """, (question, a, b, c, d, answer))
 
             conn.commit()
@@ -215,7 +213,7 @@ def delete_question(id):
     conn = connect_db()
     cur = conn.cursor()
 
-    cur.execute("DELETE FROM questions WHERE id=?", (id,))
+    cur.execute("DELETE FROM questions WHERE id=%s", (id,))
 
     conn.commit()
     conn.close()
@@ -246,7 +244,7 @@ def quiz():
     if request.method == 'POST':
         selected = request.form.get('option')
 
-        if selected == current['answer']:
+        if selected == current[6]:
             session['score'] += 1
 
         session['qno'] += 1
@@ -266,19 +264,17 @@ def results():
             return redirect('/login')
 
         final_score = session.get('score', 0)
-        username = session.get('user', 'Anonymous')
+        username = session.get('user')
 
-        if 'saved' not in session:
-            session['saved'] = False
-
-        if not session['saved']:
+        if not session.get('saved', False):
             conn = connect_db()
             cur = conn.cursor()
 
             cur.execute("""
-            INSERT OR REPLACE INTO scores(username,score)
-            VALUES(?,?)
-            """, (username, final_score))
+            INSERT INTO scores(username,score)
+            VALUES(%s,%s)
+            ON CONFLICT (username) DO UPDATE SET score=%s
+            """, (username, final_score, final_score))
 
             conn.commit()
             conn.close()
@@ -318,8 +314,6 @@ def logout():
     return redirect('/login')
 
 # ---------------- RUN ----------------
-if __name__ == '__main__':
+if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
-    debug = os.environ.get("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes")
-
-    app.run(host="0.0.0.0", port=port, debug=debug)
+    app.run(host="0.0.0.0", port=port)
