@@ -2,34 +2,44 @@
 <html>
 <head>
     <title>Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <div class="quiz-box">
-    <h2 id="timer">⏳ Time Left: 15</h2>
-    <h3>Question {{qno}} / {{total}}</h3>
-    <h2>⭐ Live Score: {{score}}</h2>
+    {% set progress = ((qno - 1) / total * 100) if total else 0 %}
+    <div class="pill-row">
+        <div class="pill" id="timer">⏳ Time Left: <strong>15</strong></div>
+        <div class="pill">Question <strong>{{ qno }}</strong> / <strong>{{ total }}</strong></div>
+        <div class="pill">⭐ Score: <strong>{{ score }}</strong></div>
+    </div>
+
+    <div class="progress" aria-label="Quiz progress">
+        <div class="progress__bar" style="width: {{ progress }}%"></div>
+    </div>
 
     <form method="POST">
-        <p>{{question.question}}</p>
+        <p class="question-text">{{q['question']}}</p>
 
-        <input type="radio" name="answer" value="{{question.option1}}" required> {{question.option1}}<br>
-        <input type="radio" name="answer" value="{{question.option2}}"> {{question.option2}}<br>
-        <input type="radio" name="answer" value="{{question.option3}}"> {{question.option3}}<br>
-        <input type="radio" name="answer" value="{{question.option4}}"> {{question.option4}}<br><br>
+        <label><input type="radio" name="option" value="{{q['option_a']}}" required> {{q['option_a']}}</label>
+        <label><input type="radio" name="option" value="{{q['option_b']}}"> {{q['option_b']}}</label>
+        <label><input type="radio" name="option" value="{{q['option_c']}}"> {{q['option_c']}}</label>
+        <label><input type="radio" name="option" value="{{q['option_d']}}"> {{q['option_d']}}</label>
 
         <button type="submit">Next Question</button>
     </form>
 </div>
+
 <script>
 let timeLeft = 15;
 let timer = document.getElementById("timer");
 
-setInterval(function(){
+let countdown = setInterval(function(){
     timeLeft--;
-    timer.innerHTML = "⏳ Time Left: " + timeLeft;
+    timer.innerHTML = "⏳ Time Left: <strong>" + timeLeft + "</strong>";
 
     if(timeLeft <= 0){
+        clearInterval(countdown);
         document.forms[0].submit();
     }
 },1000);

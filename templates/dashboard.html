@@ -2,6 +2,7 @@
 <html>
 <head>
     <title>Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -9,9 +10,18 @@
     <h1>Welcome {{user}}</h1>
     <h3>Total Quiz Questions: {{total}}</h3>
 
-    <a href="/quiz"><button>Start Quiz</button></a>
-    <a href="/leaderboard"><button>Leaderboard</button></a>
-    <a href="/logout"><button>Logout</button></a>
+    {% if role == 'admin' %}
+        <h2>Admin Panel</h2>
+        <a href="/add_question"><button>Add Questions</button></a>
+        <a href="/view_questions"><button>View Questions</button></a>
+        <a href="/leaderboard"><button>Leaderboard</button></a>
+        <a href="/logout"><button>Logout</button></a>
+    {% else %}
+        <h2>Player Panel</h2>
+        <a href="/quiz"><button>Join Quiz</button></a>
+        <a href="/leaderboard"><button>Leaderboard</button></a>
+        <a href="/logout"><button>Logout</button></a>
+    {% endif %}
 </div>
 </body>
 </html>

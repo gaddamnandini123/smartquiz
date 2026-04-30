@@ -1,212 +1,328 @@
 from flask import Flask, render_template, request, redirect, session
 import sqlite3
-import random
+import os
 
-app = Flask(__name__)
-app.secret_key = "smartquizsecret"
+# ---------------- APP SETUP ----------------
+template_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
+static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
 
-# ---------- DATABASE ----------
+app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
+app.secret_key = os.environ.get("SECRET_KEY", "smartquizsecretkey")
+
+# ---------------- DATABASE ----------------
 def connect_db():
-    conn = sqlite3.connect("database.db")
+    conn = sqlite3.connect('database.db', timeout=10)
     conn.row_factory = sqlite3.Row
     return conn
 
+# ---------------- CREATE TABLES ----------------
 def create_tables():
     conn = connect_db()
+    cur = conn.cursor()
 
-    conn.execute('''
+    # USERS TABLE (FIXED)
+    cur.execute("""
     CREATE TABLE IF NOT EXISTS users(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE,
-        password TEXT
+        name TEXT,
+        email TEXT UNIQUE,
+        password TEXT,
+        role TEXT,
+        admin_code TEXT
     )
-    ''')
+    """)
 
-    conn.execute('''
+    cur.execute("""
     CREATE TABLE IF NOT EXISTS questions(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         question TEXT,
-        option1 TEXT,
-        option2 TEXT,
-        option3 TEXT,
-        option4 TEXT,
+        option_a TEXT,
+        option_b TEXT,
+        option_c TEXT,
+        option_d TEXT,
         answer TEXT
     )
-    ''')
+    """)
 
-    conn.execute('''
-    CREATE TABLE IF NOT EXISTS leaderboard(
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS scores(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT,
+        username TEXT UNIQUE,
         score INTEGER
     )
-    ''')
+    """)
 
     conn.commit()
     conn.close()
 
 create_tables()
 
-# ---------- HOME ----------
+# ---------------- HOME ----------------
 @app.route('/')
 def home():
     conn = connect_db()
-    total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    total_questions = conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
-    conn.close()
-    return render_template("home.html", total_users=total_users, total_questions=total_questions)
+    cur = conn.cursor()
 
-# ---------- REGISTER ----------
+    cur.execute("SELECT COUNT(*) FROM users")
+    total_users = cur.fetchone()[0]
+
+    cur.execute("SELECT COUNT(*) FROM questions")
+    total_questions = cur.fetchone()[0]
+
+    conn.close()
+
+    return render_template('home.html',
+                           total_users=total_users,
+                           total_questions=total_questions)
+
+# ---------------- REGISTER ----------------
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    msg = ""
     if request.method == 'POST':
-        username = request.form['username']
-        password = request.form['password']
-
-        conn = connect_db()
         try:
-            conn.execute("INSERT INTO users(username,password) VALUES (?,?)", (username, password))
+            name = request.form.get('name')
+            email = request.form.get('email')
+            password = request.form.get('password')
+            role = request.form.get('role')
+            admin_code = request.form.get('admin_code', '')
+
+            # ADMIN CHECK
+            if role == 'admin':
+                if admin_code != "SMARTADMIN123":
+                    return "Invalid Admin Secret Code"
+
+            conn = connect_db()
+            cur = conn.cursor()
+
+            cur.execute("""
+            INSERT INTO users(name,email,password,role,admin_code)
+            VALUES(?,?,?,?,?)
+            """, (name, email, password, role, admin_code))
+
             conn.commit()
-            msg = "Registered Successfully! Go Login."
-        except:
-            msg = "Username already exists!"
-        conn.close()
+            conn.close()
 
-    return render_template("register.html", msg=msg)
+            return redirect('/login')
 
-# ---------- LOGIN ----------
+        except Exception as e:
+            return f"Register Error: {e}"
+
+    return render_template('register.html')
+
+# ---------------- LOGIN ----------------
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    msg = ""
     if request.method == 'POST':
-        username = request.form['username']
-        password = request.form['password']
+        try:
+            email = request.form.get('email')
+            password = request.form.get('password')
 
-        conn = connect_db()
-        user = conn.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password)).fetchone()
-        questions = conn.execute("SELECT * FROM questions").fetchall()
-        conn.close()
+            conn = connect_db()
+            cur = conn.cursor()
 
-        if user:
-            if len(questions) == 0:
-                msg = "No quiz questions added yet. Please add questions first."
-                return render_template("login.html", msg=msg)
+            cur.execute("SELECT * FROM users WHERE email=? AND password=?", (email, password))
+            user = cur.fetchone()
 
-            session['user'] = username
-            session['score'] = 0
-            session['qno'] = 0
-            session['questions'] = random.sample([dict(q) for q in questions], min(10, len(questions)))
+            conn.close()
 
-            return redirect('/dashboard')
-        else:
-            msg = "Invalid Username or Password"
+            if user:
+                session['user'] = user['name']
+                session['role'] = user['role']
+                session['score'] = 0
+                session['qno'] = 0
+                session['saved'] = False
+                return redirect('/dashboard')
+            else:
+                return "Invalid Login Details"
 
-    return render_template("login.html", msg=msg)
+        except Exception as e:
+            return f"Login Error: {e}"
 
-# ---------- DASHBOARD ----------
+    return render_template('login.html')
+
+# ---------------- DASHBOARD ----------------
 @app.route('/dashboard')
 def dashboard():
     if 'user' not in session:
         return redirect('/login')
-    return render_template("dashboard.html", user=session['user'], total=len(session['questions']))
 
-# ---------- QUIZ ----------
+    conn = connect_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT COUNT(*) FROM questions")
+    total = cur.fetchone()[0]
+
+    conn.close()
+
+    return render_template('dashboard.html',
+                           user=session['user'],
+                           role=session['role'],
+                           total=total)
+
+# ---------------- ADD QUESTION ----------------
+@app.route('/add_question', methods=['GET', 'POST'])
+def add_question():
+    if session.get('role') != 'admin':
+        return "Access Denied!"
+
+    if request.method == 'POST':
+        try:
+            question = request.form.get('question')
+            a = "A. " + request.form.get('option_a')
+            b = "B. " + request.form.get('option_b')
+            c = "C. " + request.form.get('option_c')
+            d = "D. " + request.form.get('option_d')
+
+            answer = request.form.get('answer')  # FIXED (A/B/C/D)
+
+            conn = connect_db()
+            cur = conn.cursor()
+
+            cur.execute("""
+            INSERT INTO questions(question,option_a,option_b,option_c,option_d,answer)
+            VALUES(?,?,?,?,?,?)
+            """, (question, a, b, c, d, answer))
+
+            conn.commit()
+            conn.close()
+
+            return redirect('/view_questions')
+
+        except Exception as e:
+            return f"Add Question Error: {e}"
+
+    return render_template('add_question.html')
+
+# ---------------- VIEW QUESTIONS ----------------
+@app.route('/view_questions')
+def view_questions():
+    if session.get('role') != 'admin':
+        return "Access Denied!"
+
+    conn = connect_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT * FROM questions")
+    data = cur.fetchall()
+
+    conn.close()
+
+    return render_template('view_questions.html', questions=data)
+
+# ---------------- DELETE QUESTION ----------------
+@app.route('/delete_question/<int:id>')
+def delete_question(id):
+    if session.get('role') != 'admin':
+        return "Access Denied!"
+
+    conn = connect_db()
+    cur = conn.cursor()
+
+    cur.execute("DELETE FROM questions WHERE id=?", (id,))
+
+    conn.commit()
+    conn.close()
+
+    return redirect('/view_questions')
+
+# ---------------- QUIZ ----------------
 @app.route('/quiz', methods=['GET', 'POST'])
 def quiz():
     if 'user' not in session:
         return redirect('/login')
 
-    if request.method == 'POST':
-        selected = request.form.get('answer')
-        current_question = session['questions'][session['qno']]
+    conn = connect_db()
+    cur = conn.cursor()
 
-        if selected == current_question['answer']:
+    cur.execute("SELECT * FROM questions")
+    questions = cur.fetchall()
+
+    conn.close()
+
+    qno = session.get('qno', 0)
+
+    if qno >= len(questions):
+        return redirect('/results')
+
+    current = questions[qno]
+
+    if request.method == 'POST':
+        selected = request.form.get('option')
+
+        if selected == current['answer']:
             session['score'] += 1
 
         session['qno'] += 1
+        return redirect('/quiz')
 
-    if session['qno'] >= len(session['questions']):
-        conn = connect_db()
-        conn.execute("INSERT INTO leaderboard(username, score) VALUES (?,?)", (session['user'], session['score']))
-        conn.commit()
-        conn.close()
-        return redirect('/result')
+    return render_template('quiz.html',
+                           q=current,
+                           qno=qno + 1,
+                           score=session['score'],
+                           total=len(questions))
 
-    question = session['questions'][session['qno']]
-    return render_template("quiz.html", question=question, qno=session['qno']+1, score=session['score'], total=len(session['questions']))
+# ---------------- RESULTS ----------------
+@app.route('/results')
+def results():
+    try:
+        if 'user' not in session:
+            return redirect('/login')
 
-# ---------- RESULT ----------
-@app.route('/result')
-def result():
-    if 'user' not in session:
-        return redirect('/login')
-    return render_template("result.html", score=session['score'])
+        final_score = session.get('score', 0)
+        username = session.get('user', 'Anonymous')
 
-# ---------- PLAY AGAIN ----------
+        if 'saved' not in session:
+            session['saved'] = False
+
+        if session['saved'] == False:
+            conn = connect_db()
+            cur = conn.cursor()
+
+            cur.execute("""
+            INSERT OR REPLACE INTO scores(username,score)
+            VALUES(?,?)
+            """, (username, final_score))
+
+            conn.commit()
+            conn.close()
+
+            session['saved'] = True
+
+        return render_template('results.html', score=final_score)
+
+    except Exception as e:
+        return f"RESULTS ERROR: {e}"
+
+# ---------------- PLAY AGAIN ----------------
 @app.route('/play_again')
 def play_again():
-    conn = connect_db()
-    questions = conn.execute("SELECT * FROM questions").fetchall()
-    conn.close()
-
     session['score'] = 0
     session['qno'] = 0
-    session['questions'] = random.sample([dict(q) for q in questions], min(10, len(questions)))
-
+    session['saved'] = False
     return redirect('/quiz')
 
-# ---------- LOGOUT ----------
-@app.route('/logout')
-def logout():
-    session.clear()
-    return redirect('/')
-
-# ---------- ADD QUESTION ----------
-@app.route('/add_question', methods=['GET', 'POST'])
-def add_question():
-    msg = ""
-    if request.method == 'POST':
-        question = request.form['question']
-        option1 = request.form['option1']
-        option2 = request.form['option2']
-        option3 = request.form['option3']
-        option4 = request.form['option4']
-        answer = request.form['answer']
-
-        conn = connect_db()
-        conn.execute("INSERT INTO questions(question,option1,option2,option3,option4,answer) VALUES (?,?,?,?,?,?)",
-                     (question, option1, option2, option3, option4, answer))
-        conn.commit()
-        conn.close()
-        msg = "Question Added Successfully!"
-
-    return render_template("add_question.html", msg=msg)
-
-# ---------- VIEW QUESTIONS ----------
-@app.route('/view_questions')
-def view_questions():
-    conn = connect_db()
-    questions = conn.execute("SELECT * FROM questions").fetchall()
-    conn.close()
-    return render_template("view_questions.html", questions=questions)
-
-# ---------- DELETE QUESTION ----------
-@app.route('/delete_question/<int:id>')
-def delete_question(id):
-    conn = connect_db()
-    conn.execute("DELETE FROM questions WHERE id=?", (id,))
-    conn.commit()
-    conn.close()
-    return redirect('/view_questions')
-
-# ---------- LEADERBOARD ----------
+# ---------------- LEADERBOARD ----------------
 @app.route('/leaderboard')
 def leaderboard():
     conn = connect_db()
-    scores = conn.execute("SELECT * FROM leaderboard ORDER BY score DESC").fetchall()
-    conn.close()
-    return render_template("leaderboard.html", scores=scores)
+    cur = conn.cursor()
 
+    cur.execute("SELECT * FROM scores ORDER BY score DESC")
+    leaders = cur.fetchall()
+
+    conn.close()
+
+    return render_template('leaderboard.html', leaders=leaders)
+
+# ---------------- LOGOUT ----------------
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/login')
+
+# ---------------- RUN ----------------
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("FLASK_DEBUG", "").strip() in ("1", "true", "True", "yes")
+
+    app.run(host='0.0.0.0', port=port, debug=debug)

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Results - Smart Quiz</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>Quiz Results</h1>
+
+    <div class="results-score" aria-label="Final score">
+        <div>Your Score</div>
+        <div class="score-value" id="scoreValue" data-score="{{ score }}">0</div>
+    </div>
+
+    <a href="/play_again"><button>Play Again</button></a>
+    <a href="/leaderboard"><button>Leaderboard</button></a>
+    <a href="/dashboard"><button>Back to Dashboard</button></a>
+    <a href="/logout"><button>Logout</button></a>
+</div>
+
+<script>
+const el = document.getElementById("scoreValue");
+const target = parseInt(el.dataset.score || "0", 10);
+let current = 0;
+const durationMs = 900;
+const start = performance.now();
+
+function tick(now){
+  const t = Math.min(1, (now - start) / durationMs);
+  // easeOutCubic
+  const eased = 1 - Math.pow(1 - t, 3);
+  current = Math.round(target * eased);
+  el.textContent = String(current);
+  if (t < 1) requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

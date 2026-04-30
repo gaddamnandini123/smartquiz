@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>View Questions</title>
+    <title>View Questions - Smart Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -9,13 +10,18 @@
     <h1>All Added Questions</h1>
 
     {% for q in questions %}
-        <div style="border:1px solid white; margin:10px; padding:10px;">
-            <p><b>{{q.question}}</b></p>
-            <p>{{q.option1}}, {{q.option2}}, {{q.option3}}, {{q.option4}}</p>
-            <p>Answer: {{q.answer}}</p>
-            <a href="/delete_question/{{q.id}}"><button>Delete</button></a>
-        </div>
+    <div class="question-card">
+        <p><b>Q{{loop.index}}. {{q['question']}}</b></p>
+        <p>{{q['option_a']}}</p>
+        <p>{{q['option_b']}}</p>
+        <p>{{q['option_c']}}</p>
+        <p>{{q['option_d']}}</p>
+        <p><b>Correct Answer:</b> {{q['answer']}}</p>
+        <a href="/delete_question/{{q['id']}}"><button>Delete</button></a>
+    </div>
     {% endfor %}
+
+    <a href="/dashboard"><button>Back Dashboard</button></a>
 </div>
 </body>
 </html>
