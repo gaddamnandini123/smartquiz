@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        function showAdminCode(){
+            var role = document.getElementById("role").value;
+            var adminDiv = document.getElementById("admincode");
+            if(role=="admin"){
+                adminDiv.style.display="block";
+            }else{
+                adminDiv.style.display="none";
+            }
+        }
+    </script>
+</head>
+<body>
+<div class="form-box">
+    <h2>SMART QUIZ REGISTER</h2>
+    <form method="POST">
+        <input type="text" name="name" placeholder="Enter Name" required><br>
+        <input type="email" name="email" placeholder="Enter Email" required><br>
+        <input type="password" name="password" placeholder="Enter Password" required><br>
+
+        <select name="role" id="role" onchange="showAdminCode()" required>
+            <option value="">Select Role</option>
+            <option value="player">Player</option>
+            <option value="admin">Admin</option>
+        </select><br>
+
+        <div id="admincode" style="display:none;">
+            <input type="text" name="admin_code" placeholder="Enter Admin Secret Code"><br>
+        </div>
+
+        <button type="submit">Register</button>
+    </form>
+</div>
+</body>
+</html>

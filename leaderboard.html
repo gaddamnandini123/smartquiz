@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Leaderboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>🏆 SMART QUIZ LEADERBOARD</h1>
+
+    {% for s in leaders %}
+    <div class="leader-card">
+        <h3>#{{loop.index}} {{s['username']}} — Score: {{s['score']}}</h3>
+    </div>
+    {% endfor %}
+
+    <a href="/dashboard"><button>Back Dashboard</button></a>
+</div>
+</body>
+</html>
