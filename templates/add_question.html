@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Add Question - Smart Quiz</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Question</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-
 <div class="form-box">
     <h2>Add New Quiz Question</h2>
 
@@ -19,14 +17,16 @@
 
         <select name="answer" required>
             <option value="">Select Correct Answer</option>
-            <option value="A. ">A Option</option>
-            <option value="B. ">B Option</option>
-            <option value="C. ">C Option</option>
-            <option value="D. ">D Option</option>
+            <option value="A">Option A</option>
+            <option value="B">Option B</option>
+            <option value="C">Option C</option>
+            <option value="D">Option D</option>
         </select><br>
 
         <button type="submit">Add Question</button>
     </form>
+
+    <a href="/dashboard"><button>Back Dashboard</button></a>
 </div>
 </body>
 </html>

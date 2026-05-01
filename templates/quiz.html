@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Quiz</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Game</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<div class="quiz-box">
-    {% set progress = ((qno - 1) / total * 100) if total else 0 %}
-    <div class="pill-row">
-        <div class="pill" id="timer">⏳ Time Left: <strong>15</strong></div>
-        <div class="pill">Question <strong>{{ qno }}</strong> / <strong>{{ total }}</strong></div>
-        <div class="pill">⭐ Score: <strong>{{ score }}</strong></div>
-    </div>
 
-    <div class="progress" aria-label="Quiz progress">
-        <div class="progress__bar" style="width: {{ progress }}%"></div>
-    </div>
+<div class="quiz-box">
+    <h2 id="timer">⏳ Time Left: 15</h2>
+    <h3>Question {{ qno }} / {{ total }}</h3>
+    <h2>⭐ Live Score: {{ score }}</h2>
 
     <form method="POST">
-        <p class="question-text">{{q['question']}}</p>
+        <p class="question-text">{{ q['question'] }}</p>
 
-        <label><input type="radio" name="option" value="{{q['option_a']}}" required> {{q['option_a']}}</label>
-        <label><input type="radio" name="option" value="{{q['option_b']}}"> {{q['option_b']}}</label>
-        <label><input type="radio" name="option" value="{{q['option_c']}}"> {{q['option_c']}}</label>
-        <label><input type="radio" name="option" value="{{q['option_d']}}"> {{q['option_d']}}</label>
+        <div class="quiz-option">
+            <input type="radio" name="option" value="{{ q['option_a'] }}" required>
+            <span>{{ q['option_a'] }}</span>
+        </div>
+
+        <div class="quiz-option">
+            <input type="radio" name="option" value="{{ q['option_b'] }}">
+            <span>{{ q['option_b'] }}</span>
+        </div>
+
+        <div class="quiz-option">
+            <input type="radio" name="option" value="{{ q['option_c'] }}">
+            <span>{{ q['option_c'] }}</span>
+        </div>
+
+        <div class="quiz-option">
+            <input type="radio" name="option" value="{{ q['option_d'] }}">
+            <span>{{ q['option_d'] }}</span>
+        </div>
 
         <button type="submit">Next Question</button>
     </form>
@@ -36,7 +44,7 @@ let timer = document.getElementById("timer");
 
 let countdown = setInterval(function(){
     timeLeft--;
-    timer.innerHTML = "⏳ Time Left: <strong>" + timeLeft + "</strong>";
+    timer.innerHTML = "⏳ Time Left: " + timeLeft;
 
     if(timeLeft <= 0){
         clearInterval(countdown);
@@ -44,5 +52,6 @@ let countdown = setInterval(function(){
     }
 },1000);
 </script>
+
 </body>
 </html>

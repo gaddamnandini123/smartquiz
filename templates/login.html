@@ -2,17 +2,19 @@
 <html>
 <head>
     <title>Login</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <div class="form-box">
-    <h2>SMART QUIZ LOGIN</h2>
+    <h2>Login Here</h2>
+
     <form method="POST">
         <input type="email" name="email" placeholder="Enter Email" required><br>
         <input type="password" name="password" placeholder="Enter Password" required><br>
         <button type="submit">Login</button>
     </form>
+
+    <a href="/register"><button>Create New Account</button></a>
 </div>
 </body>
 </html>
