@@ -46,7 +46,7 @@ def create_tables():
         cur.execute("""
         CREATE TABLE IF NOT EXISTS scores(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE,
+            username TEXT,
             score INTEGER
         )
         """)
@@ -64,38 +64,36 @@ def home():
         cur.execute("SELECT COUNT(*) FROM questions")
         total_questions = cur.fetchone()[0]
 
-    return render_template("home.html", total_users=total_users, total_questions=total_questions)
+    return render_template("home.html",
+                           total_users=total_users,
+                           total_questions=total_questions)
 
 # ---------------- REGISTER ----------------
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        try:
-            name = request.form.get('name')
-            email = request.form.get('email')
-            password = request.form.get('password')
-            role = request.form.get('role')
-            admin_code = request.form.get('admin_code', '')
+        name = request.form.get('name')
+        email = request.form.get('email')
+        password = request.form.get('password')
+        role = request.form.get('role')
+        admin_code = request.form.get('admin_code', '')
 
-            if role == "admin" and admin_code != "SMARTADMIN123":
-                return "Invalid Admin Secret Code"
+        if role == "admin" and admin_code != "SMARTADMIN123":
+            return "Invalid Admin Secret Code"
 
-            with connect_db() as conn:
-                cur = conn.cursor()
+        with connect_db() as conn:
+            cur = conn.cursor()
 
-                cur.execute("SELECT * FROM users WHERE email=?", (email,))
-                if cur.fetchone():
-                    return "Email already registered. Please Login."
+            cur.execute("SELECT * FROM users WHERE email=?", (email,))
+            if cur.fetchone():
+                return "Email already registered. Please Login."
 
-                cur.execute("""
-                INSERT INTO users(name,email,password,role,admin_code)
-                VALUES(?,?,?,?,?)
-                """, (name, email, password, role, admin_code))
+            cur.execute("""
+            INSERT INTO users(name,email,password,role,admin_code)
+            VALUES(?,?,?,?,?)
+            """, (name, email, password, role, admin_code))
 
-            return redirect('/login')
-
-        except Exception as e:
-            return f"Register Error: {e}"
+        return redirect('/login')
 
     return render_template("register.html")
 
@@ -135,7 +133,10 @@ def dashboard():
         cur.execute("SELECT COUNT(*) FROM questions")
         total = cur.fetchone()[0]
 
-    return render_template("dashboard.html", user=session['user'], role=session['role'], total=total)
+    return render_template("dashboard.html",
+                           user=session['user'],
+                           role=session['role'],
+                           total=total)
 
 # ---------------- ADD QUESTION ----------------
 @app.route('/add_question', methods=['GET', 'POST'])
@@ -151,7 +152,6 @@ def add_question():
         d = request.form.get('option_d').strip()
         answer = request.form.get('answer').strip()
 
-        # convert A/B/C/D into actual option text
         if answer == "A":
             final_answer = a
         elif answer == "B":
@@ -228,7 +228,11 @@ def quiz():
         session['qno'] = qno + 1
         return redirect('/quiz')
 
-    return render_template("quiz.html", q=current, qno=qno+1, score=session.get('score', 0), total=total)
+    return render_template("quiz.html",
+                           q=current,
+                           qno=qno+1,
+                           score=session.get('score', 0),
+                           total=total)
 
 # ---------------- RESULTS ----------------
 @app.route('/results')
@@ -242,7 +246,8 @@ def results():
     if session.get('saved') == False:
         with connect_db() as conn:
             cur = conn.cursor()
-            cur.execute("INSERT OR REPLACE INTO scores(username,score) VALUES(?,?)", (username, final_score))
+            cur.execute("INSERT INTO scores(username, score) VALUES(?, ?)",
+                        (username, final_score))
         session['saved'] = True
 
     return render_template("results.html", score=final_score)
@@ -260,7 +265,12 @@ def play_again():
 def leaderboard():
     with connect_db() as conn:
         cur = conn.cursor()
-        cur.execute("SELECT * FROM scores ORDER BY score DESC")
+        cur.execute("""
+        SELECT username, MAX(score) as score
+        FROM scores
+        GROUP BY username
+        ORDER BY score DESC
+        """)
         leaders = cur.fetchall()
 
     return render_template("leaderboard.html", leaders=leaders)
